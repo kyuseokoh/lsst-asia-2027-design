@@ -1,0 +1,76 @@
+/* LSST@Asia 2027 background tones. Default (no data-tone, or mid) is the current draft. */
+:root {
+  --tone-03060f: #03060F;
+  --tone-0a1230: #0A1230;
+  --tone-0b1226: #0B1226;
+  --tone-0b1226-00: rgba(11,18,38,0);
+  --tone-0b1226-55: rgba(11,18,38,0.55);
+  --tone-0b132d-66: rgba(11,19,45,0.66);
+  --tone-0b1430: #0B1430;
+  --tone-0c1633: #0C1633;
+  --tone-14234e: #14234E;
+  --tone-152557: #152557;
+  --tone-2b4480: #2B4480;
+  --tone-5672ae: #5672AE;
+  --tone-6a84bc: #6A84BC;
+  --tone-93a8d2: #93A8D2;
+  --tone-b9c7e2: #B9C7E2;
+  --tone-cdd8ec: #CDD8EC;
+  --tone-e7eaf0: #E7EAF0;
+  --tone-eef1f7: #EEF1F7;
+  --tone-eef2f8: #EEF2F8;
+  --tone-f2f5fa: #F2F5FA;
+  --tone-f3f5f8: #F3F5F8;
+  --tone-f3f5f9: #F3F5F9;
+  --tone-f7f8fb: #F7F8FB;
+}
+:root[data-tone="day"] {
+  --tone-03060f: #161E2D;
+  --tone-0a1230: #23315B;
+  --tone-0b1226: #25304D;
+  --tone-0b1226-00: rgba(37,48,77,0);
+  --tone-0b1226-55: rgba(37,48,77,0.55);
+  --tone-0b132d-66: rgba(37,50,87,0.66);
+  --tone-0b1430: #25335B;
+  --tone-0c1633: #26365F;
+  --tone-14234e: #30457F;
+  --tone-152557: #31488A;
+  --tone-2b4480: #4968B2;
+  --tone-5672ae: #7393D8;
+  --tone-6a84bc: #85A2E1;
+  --tone-93a8d2: #A9C0ED;
+  --tone-b9c7e2: #C8D7F3;
+  --tone-cdd8ec: #D8E4F8;
+  --tone-e7eaf0: #EDF0F6;
+  --tone-eef1f7: #F2F5FB;
+  --tone-eef2f8: #F2F6FC;
+  --tone-f2f5fa: #F5F8FD;
+  --tone-f3f5f8: #F6F8FB;
+  --tone-f3f5f9: #F6F8FC;
+  --tone-f7f8fb: #F9FAFD;
+}
+:root[data-tone="night"] {
+  --tone-03060f: #000001;
+  --tone-0a1230: #000108;
+  --tone-0b1226: #000105;
+  --tone-0b1226-00: rgba(0,1,5,0);
+  --tone-0b1226-55: rgba(0,1,5,0.55);
+  --tone-0b132d-66: rgba(0,1,7,0.66);
+  --tone-0b1430: #000109;
+  --tone-0c1633: #00010A;
+  --tone-14234e: #01031A;
+  --tone-152557: #010420;
+  --tone-2b4480: #091841;
+  --tone-5672ae: #2E4371;
+  --tone-6a84bc: #415683;
+  --tone-93a8d2: #6F81A5;
+  --tone-b9c7e2: #9DAAC3;
+  --tone-cdd8ec: #B8C2D5;
+  --tone-e7eaf0: #DBDEE4;
+  --tone-eef1f7: #E6E9EE;
+  --tone-eef2f8: #E6EAF0;
+  --tone-f2f5fa: #ECEFF4;
+  --tone-f3f5f8: #EDEFF2;
+  --tone-f3f5f9: #EDEFF3;
+  --tone-f7f8fb: #F3F4F7;
+}

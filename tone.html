@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<title>배경 밝기 시간 연동 구현 안내, LSST@Asia 2027 시안</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Montserrat:wght@500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F4F5F8;color:#14182A;font:400 16.5px/1.75 'Noto Sans KR','Malgun Gothic',sans-serif}
+main{max-width:980px;margin:0 auto;padding:48px 24px 80px}
+h1{font-size:30px;line-height:1.35;margin:0 0 8px} h2{font-size:21px;margin:40px 0 10px}
+.meta{color:#4A5268;margin:0 0 24px} a{color:#14234E}
+code,pre{font-family:Menlo,Consolas,monospace;font-size:13.5px}
+pre{background:#0B1226;color:#E6EAF3;border-radius:10px;padding:18px 20px;overflow:auto;line-height:1.55}
+table{border-collapse:collapse;width:100%;background:#fff;border-radius:10px;overflow:hidden}
+th,td{padding:8px 12px;border-bottom:1px solid #E3E7EF;text-align:left;vertical-align:middle} th{background:#EEF1F7;font-weight:700}
+.sw{display:inline-block;width:18px;height:18px;border-radius:4px;border:1px solid rgba(0,0,0,.18);vertical-align:-4px;margin-right:8px}
+ol li,ul li{margin:4px 0}
+</style>
+</head>
+<body>
+<main>
+<p><a href="index.html">목록으로</a></p>
+<h1>배경 밝기 시간 연동 구현 안내</h1>
+<p class="meta">LSST@Asia 2027 홈페이지 11차 시안, 2026년 12월 12일</p>
+
+<h2>동작</h2>
+<p>페이지를 열 때 방문자 기기의 시계를 읽어 <code>&lt;html&gt;</code>에 <code>data-tone</code> 값을 붙입니다. 밤하늘과 남색 배경은 CSS 변수로 칠해져 있어서, 이 값에 따라 세 가지 밝기 가운데 하나로 바뀝니다. 다른 탭에 있다가 돌아오면 다시 확인합니다. 읽는 도중에는 바뀌지 않습니다.</p>
+<ul>
+<li>위치 권한을 쓰지 않습니다. 해 뜨는 시각을 정확히 쓰려면 위치가 필요해서, 시계 기준으로 정했습니다.</li>
+<li>스크립트가 꺼져 있으면 지금 시안(중간)의 색으로 보입니다.</li>
+<li>그림 파일, 글자, 흰 바탕, 붉은 실, 금색 선, 제첨 종이색, 명찰 색은 바꾸지 않습니다.</li>
+</ul>
+
+<h2>시간 구분</h2>
+<table>
+<tr><th>방문자 기기 시각</th><th><code>data-tone</code></th><th>밝기</th></tr>
+<tr><td>10:00부터 15:59까지</td><td><code>day</code></td><td>밝게 2단계</td></tr>
+<tr><td>06:00부터 09:59까지, 16:00부터 18:59까지</td><td><code>mid</code></td><td>지금 시안</td></tr>
+<tr><td>19:00부터 05:59까지</td><td><code>night</code></td><td>어둡게 2단계</td></tr>
+</table>
+<p>시간 구분은 <code>tone.js</code>의 <code>byClock()</code> 두 줄만 고치면 바뀝니다.</p>
+
+<h2>넣는 순서</h2>
+<ol>
+<li><code>&lt;head&gt;</code> 안, 본문보다 앞에 <code>&lt;script src="tone.js"&gt;&lt;/script&gt;</code>를 넣습니다. <code>defer</code>나 <code>async</code>를 붙이지 마세요. 첫 화면이 그려지기 전에 밝기가 정해져야 깜빡임이 없습니다.</li>
+<li><code>tone.css</code>를 연결합니다.</li>
+<li>지금 사이트의 CSS에서 아래 표의 '중간' 색이 배경으로 쓰인 곳을 같은 이름의 변수로 바꿉니다. 예를 들어 <code>background: #0C1633</code>은 <code>background: var(--tone-0c1633)</code>이 됩니다. 그라데이션 안의 색도 같고, 중요 일정 위의 호처럼 도형으로 칠한 곳은 <code>fill: var(--tone-0c1633)</code>로 씁니다.</li>
+<li>주소 뒤에 <code>?tone=day</code>, <code>?tone=mid</code>, <code>?tone=night</code>를 붙여 세 밝기를 확인합니다. 시각과 관계없이 그 밝기로 보입니다.</li>
+</ol>
+
+<h2>tone.js</h2>
+<pre>/* LSST@Asia 2027: background tone from the visitor&#x27;s local clock.
+   day   10:00-15:59  lighter sky
+   night 19:00-05:59  darker sky
+   morning and late afternoon (06:00-09:59, 16:00-18:59)  the middle tone
+   Load it with a plain &lt;script&gt; in &lt;head&gt;, so the tone is set before the first paint.
+   No location is used. Without JavaScript the page keeps the middle tone.
+   For testing, add ?tone=day, ?tone=mid or ?tone=night to the address. */
+(function () {
+  var root = document.documentElement;
+  var TONES = { day: true, mid: true, night: true };
+  function forced() {
+    var t = null;
+    try { t = new URLSearchParams(location.search).get(&#x27;tone&#x27;); } catch (e) {}
+    if (!t) { try { t = sessionStorage.getItem(&#x27;lsst-tone&#x27;); } catch (e) {} }   // set only by the review switcher
+    return TONES[t] ? t : null;
+  }
+  function byClock() {
+    var h = new Date().getHours();
+    if (h &gt;= 10 &amp;&amp; h &lt; 16) return &#x27;day&#x27;;
+    if (h &gt;= 19 || h &lt; 6) return &#x27;night&#x27;;
+    return &#x27;mid&#x27;;
+  }
+  function apply() { root.setAttribute(&#x27;data-tone&#x27;, forced() || byClock()); }
+  window.LSSTTone = { apply: apply, byClock: byClock };
+  apply();
+  document.addEventListener(&#x27;visibilitychange&#x27;, function () { if (!document.hidden) apply(); });
+})();
+</pre>
+
+<h2>색 표 (23개)</h2>
+<p>변수 이름은 지금 시안의 색 코드에서 따왔습니다. 지금 사이트 CSS에서 '중간' 색을 찾아 바꾸시면 됩니다. 시안의 각 페이지 원본에서 이 변수가 어디에 쓰였는지도 확인할 수 있습니다.</p>
+<table>
+<tr><th>변수</th><th>밤</th><th>중간 (지금 시안)</th><th>낮</th></tr>
+<tr><td><code>--tone-03060f</code></td><td><span class="sw" style="background:#000001"></span><code>#000001</code></td><td><span class="sw" style="background:#03060F"></span><code>#03060F</code></td><td><span class="sw" style="background:#161E2D"></span><code>#161E2D</code></td></tr>
+<tr><td><code>--tone-0a1230</code></td><td><span class="sw" style="background:#000108"></span><code>#000108</code></td><td><span class="sw" style="background:#0A1230"></span><code>#0A1230</code></td><td><span class="sw" style="background:#23315B"></span><code>#23315B</code></td></tr>
+<tr><td><code>--tone-0b1226</code></td><td><span class="sw" style="background:#000105"></span><code>#000105</code></td><td><span class="sw" style="background:#0B1226"></span><code>#0B1226</code></td><td><span class="sw" style="background:#25304D"></span><code>#25304D</code></td></tr>
+<tr><td><code>--tone-0b1226-00</code></td><td><span class="sw" style="background:rgba(0,1,5,0)"></span><code>rgba(0,1,5,0)</code></td><td><span class="sw" style="background:rgba(11,18,38,0)"></span><code>rgba(11,18,38,0)</code></td><td><span class="sw" style="background:rgba(37,48,77,0)"></span><code>rgba(37,48,77,0)</code></td></tr>
+<tr><td><code>--tone-0b1226-55</code></td><td><span class="sw" style="background:rgba(0,1,5,0.55)"></span><code>rgba(0,1,5,0.55)</code></td><td><span class="sw" style="background:rgba(11,18,38,0.55)"></span><code>rgba(11,18,38,0.55)</code></td><td><span class="sw" style="background:rgba(37,48,77,0.55)"></span><code>rgba(37,48,77,0.55)</code></td></tr>
+<tr><td><code>--tone-0b132d-66</code></td><td><span class="sw" style="background:rgba(0,1,7,0.66)"></span><code>rgba(0,1,7,0.66)</code></td><td><span class="sw" style="background:rgba(11,19,45,0.66)"></span><code>rgba(11,19,45,0.66)</code></td><td><span class="sw" style="background:rgba(37,50,87,0.66)"></span><code>rgba(37,50,87,0.66)</code></td></tr>
+<tr><td><code>--tone-0b1430</code></td><td><span class="sw" style="background:#000109"></span><code>#000109</code></td><td><span class="sw" style="background:#0B1430"></span><code>#0B1430</code></td><td><span class="sw" style="background:#25335B"></span><code>#25335B</code></td></tr>
+<tr><td><code>--tone-0c1633</code></td><td><span class="sw" style="background:#00010A"></span><code>#00010A</code></td><td><span class="sw" style="background:#0C1633"></span><code>#0C1633</code></td><td><span class="sw" style="background:#26365F"></span><code>#26365F</code></td></tr>
+<tr><td><code>--tone-14234e</code></td><td><span class="sw" style="background:#01031A"></span><code>#01031A</code></td><td><span class="sw" style="background:#14234E"></span><code>#14234E</code></td><td><span class="sw" style="background:#30457F"></span><code>#30457F</code></td></tr>
+<tr><td><code>--tone-152557</code></td><td><span class="sw" style="background:#010420"></span><code>#010420</code></td><td><span class="sw" style="background:#152557"></span><code>#152557</code></td><td><span class="sw" style="background:#31488A"></span><code>#31488A</code></td></tr>
+<tr><td><code>--tone-2b4480</code></td><td><span class="sw" style="background:#091841"></span><code>#091841</code></td><td><span class="sw" style="background:#2B4480"></span><code>#2B4480</code></td><td><span class="sw" style="background:#4968B2"></span><code>#4968B2</code></td></tr>
+<tr><td><code>--tone-5672ae</code></td><td><span class="sw" style="background:#2E4371"></span><code>#2E4371</code></td><td><span class="sw" style="background:#5672AE"></span><code>#5672AE</code></td><td><span class="sw" style="background:#7393D8"></span><code>#7393D8</code></td></tr>
+<tr><td><code>--tone-6a84bc</code></td><td><span class="sw" style="background:#415683"></span><code>#415683</code></td><td><span class="sw" style="background:#6A84BC"></span><code>#6A84BC</code></td><td><span class="sw" style="background:#85A2E1"></span><code>#85A2E1</code></td></tr>
+<tr><td><code>--tone-93a8d2</code></td><td><span class="sw" style="background:#6F81A5"></span><code>#6F81A5</code></td><td><span class="sw" style="background:#93A8D2"></span><code>#93A8D2</code></td><td><span class="sw" style="background:#A9C0ED"></span><code>#A9C0ED</code></td></tr>
+<tr><td><code>--tone-b9c7e2</code></td><td><span class="sw" style="background:#9DAAC3"></span><code>#9DAAC3</code></td><td><span class="sw" style="background:#B9C7E2"></span><code>#B9C7E2</code></td><td><span class="sw" style="background:#C8D7F3"></span><code>#C8D7F3</code></td></tr>
+<tr><td><code>--tone-cdd8ec</code></td><td><span class="sw" style="background:#B8C2D5"></span><code>#B8C2D5</code></td><td><span class="sw" style="background:#CDD8EC"></span><code>#CDD8EC</code></td><td><span class="sw" style="background:#D8E4F8"></span><code>#D8E4F8</code></td></tr>
+<tr><td><code>--tone-e7eaf0</code></td><td><span class="sw" style="background:#DBDEE4"></span><code>#DBDEE4</code></td><td><span class="sw" style="background:#E7EAF0"></span><code>#E7EAF0</code></td><td><span class="sw" style="background:#EDF0F6"></span><code>#EDF0F6</code></td></tr>
+<tr><td><code>--tone-eef1f7</code></td><td><span class="sw" style="background:#E6E9EE"></span><code>#E6E9EE</code></td><td><span class="sw" style="background:#EEF1F7"></span><code>#EEF1F7</code></td><td><span class="sw" style="background:#F2F5FB"></span><code>#F2F5FB</code></td></tr>
+<tr><td><code>--tone-eef2f8</code></td><td><span class="sw" style="background:#E6EAF0"></span><code>#E6EAF0</code></td><td><span class="sw" style="background:#EEF2F8"></span><code>#EEF2F8</code></td><td><span class="sw" style="background:#F2F6FC"></span><code>#F2F6FC</code></td></tr>
+<tr><td><code>--tone-f2f5fa</code></td><td><span class="sw" style="background:#ECEFF4"></span><code>#ECEFF4</code></td><td><span class="sw" style="background:#F2F5FA"></span><code>#F2F5FA</code></td><td><span class="sw" style="background:#F5F8FD"></span><code>#F5F8FD</code></td></tr>
+<tr><td><code>--tone-f3f5f8</code></td><td><span class="sw" style="background:#EDEFF2"></span><code>#EDEFF2</code></td><td><span class="sw" style="background:#F3F5F8"></span><code>#F3F5F8</code></td><td><span class="sw" style="background:#F6F8FB"></span><code>#F6F8FB</code></td></tr>
+<tr><td><code>--tone-f3f5f9</code></td><td><span class="sw" style="background:#EDEFF3"></span><code>#EDEFF3</code></td><td><span class="sw" style="background:#F3F5F9"></span><code>#F3F5F9</code></td><td><span class="sw" style="background:#F6F8FC"></span><code>#F6F8FC</code></td></tr>
+<tr><td><code>--tone-f7f8fb</code></td><td><span class="sw" style="background:#F3F4F7"></span><code>#F3F4F7</code></td><td><span class="sw" style="background:#F7F8FB"></span><code>#F7F8FB</code></td><td><span class="sw" style="background:#F9FAFD"></span><code>#F9FAFD</code></td></tr>
+</table>
+</main>
+</body>
+</html>
