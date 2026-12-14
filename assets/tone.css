@@ -23,6 +23,7 @@
   --tone-f3f5f8: #F3F5F8;
   --tone-f3f5f9: #F3F5F9;
   --tone-f7f8fb: #F7F8FB;
+  --tone-fbfbfc: #FBFBFC;
 }
 :root[data-tone="day"] {
   --tone-03060f: #161E2D;
@@ -48,6 +49,7 @@
   --tone-f3f5f8: #F6F8FB;
   --tone-f3f5f9: #F6F8FC;
   --tone-f7f8fb: #F9FAFD;
+  --tone-fbfbfc: #FCFCFD;
 }
 :root[data-tone="night"] {
   --tone-03060f: #000001;
@@ -73,4 +75,5 @@
   --tone-f3f5f8: #EDEFF2;
   --tone-f3f5f9: #EDEFF3;
   --tone-f7f8fb: #F3F4F7;
+  --tone-fbfbfc: #F9F9FA;
 }
